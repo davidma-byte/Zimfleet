@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  output: process.env.ZIMFLEET_STANDALONE === "1" ? "standalone" : undefined,
   async headers() {
     return [
       {

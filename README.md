@@ -30,6 +30,23 @@ Each pilot instance serves one operator with a single persistent database. Custo
 
 Add vehicles and expiry dates under **Vehicles and compliance** before dispatching. Set a ZiG rate under **Settings** if you need ZiG entry. USD is available without a rate. Existing USD records keep their amounts. Browser-only demo records are not imported.
 
+## Container deployment
+
+Build the image with `docker build -t zimfleet:pilot .`. It runs as an unprivileged user, uses `/data/zimfleet.sqlite`, requires secure session cookies, and starts with public driver sign-up closed.
+
+On a single host running an HTTPS reverse proxy, bind the app to loopback and mount a persistent volume:
+
+```sh
+docker volume create zimfleet-data
+docker run -d --name zimfleet --restart unless-stopped -p 127.0.0.1:3000:3000 -v zimfleet-data:/data -e ZIMFLEET_OPERATOR=ZimFleet zimfleet:pilot
+docker exec zimfleet node scripts/add-user.mjs dispatcher dispatch "Dispatch Team"
+docker exec zimfleet node scripts/add-user.mjs driver driver1 "Driver One"
+```
+
+Configure the proxy to redirect HTTP to HTTPS and forward the original host and HTTPS scheme. On a managed container host, mount a writable persistent volume at `/data` and route HTTPS traffic to port 3000. Use one replica with this SQLite database. A platform that mounts volumes with custom permissions must give the container user (UID 1000) write access.
+
+Use `/api/health` as the readiness probe. It returns HTTP 200 when the database is ready and 503 if it cannot open the database. After deployment, verify HTTPS, staff logins, an assigned trip across two devices, an airplane-mode delivery, and a backup restored to a separate instance. Run backups with `docker exec zimfleet node scripts/backup.mjs` and copy them to protected storage away from the host.
+
 ## Offline driver entries
 
 Log in and open the active trip while connected. On that open driver screen you can log receipts and signed proof without a signal. Unsynced entries are saved to IndexedDB in the current browser. They upload when the same driver is signed in and connected with the app open. If an entry is rejected, use the retry or discard controls shown in the driver workspace.
