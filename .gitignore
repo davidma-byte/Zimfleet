@@ -5,3 +5,11 @@ out
 next-env.d.ts
 .DS_Store
 .env*.local
+
+.data/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

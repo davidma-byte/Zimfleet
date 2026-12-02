@@ -2,15 +2,21 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { DriverHome } from "@/components/Driver";
+import { DeliveryForm } from "@/components/DeliveryForm";
+import { ExpenseForm } from "@/components/ExpenseForm";
+import { DriverBack, DriverHome } from "@/components/Driver";
 import { ArrowRight, CheckIcon, FuelIcon, TollIcon } from "@/components/Icons";
-import { FLEET, kindLabel, type Trip } from "@/lib/data";
+import { kindLabel, type Trip } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { driverSpend, usd } from "@/lib/util";
 
-function TripView({ t }: { t: Trip }) {
+type DriverForm = "FUEL" | "TOLL" | "delivery";
+
+function TripView({ t, open }: { t: Trip; open: (form: DriverForm) => void }) {
+  const { deliveryQueued } = useStore();
+  const pendingDelivery = deliveryQueued(t.id);
   const used = driverSpend(t);
-  const pct = Math.min(100, Math.round((used / t.floatUsd) * 100));
+  const pct = t.floatUsd > 0 ? Math.min(100, Math.round((used / t.floatUsd) * 100)) : 0;
   const logged = t.expenses.filter((e) => e.kind !== "ALLOWANCE");
   return (
     <>
@@ -60,20 +66,20 @@ function TripView({ t }: { t: Trip }) {
       </div>
 
       <div className="row gap12">
-        <Link href="/driver/expense?kind=FUEL" className="btn grow" style={{ minHeight: 56, borderRadius: 14 }}><FuelIcon /> Log fuel</Link>
-        <Link href="/driver/expense?kind=TOLL" className="btn grow" style={{ minHeight: 56, borderRadius: 14 }}><TollIcon /> Log toll</Link>
+        <button disabled={pendingDelivery} onClick={() => open("FUEL")} className="btn grow" style={{ minHeight: 56, borderRadius: 14 }}><FuelIcon /> Log fuel</button>
+        <button disabled={pendingDelivery} onClick={() => open("TOLL")} className="btn grow" style={{ minHeight: 56, borderRadius: 14 }}><TollIcon /> Log toll</button>
       </div>
-      <Link href="/driver/pod" className="btn btn-primary btn-big">
-        I&apos;ve arrived · start sign-off <ArrowRight />
-      </Link>
+      <button disabled={pendingDelivery} onClick={() => open("delivery")} className="btn btn-primary btn-big">
+        {pendingDelivery ? "Delivery saved on this device" : <>I&apos;ve arrived · start sign-off <ArrowRight /></>}
+      </button>
     </>
   );
 }
 
 function NextTrip({ t }: { t: Trip }) {
-  const { startTrip } = useStore();
-  const truck = FLEET.find((x) => x.plate === t.truck);
-  const [odo, setOdo] = useState(String(truck?.odometer ?? t.startOdo));
+  const { startTrip, saving, online } = useStore();
+  const [enteredOdo, setOdo] = useState<string>();
+  const odo = enteredOdo ?? String(t.startOdo);
   const n = parseInt(odo.replace(/\D/g, ""), 10);
   return (
     <div className="card" style={{ borderRadius: 20 }}>
@@ -89,7 +95,7 @@ function NextTrip({ t }: { t: Trip }) {
         <input id="odo" className="input" inputMode="numeric" value={odo} onChange={(e) => setOdo(e.target.value)} />
         <span className="affix affix-r">km</span>
       </div>
-      <button className="btn btn-primary btn-big btn-block" style={{ marginTop: 14 }} disabled={!n} onClick={() => startTrip(t.id, n)}>
+      <button className="btn btn-primary btn-big btn-block" style={{ marginTop: 14 }} disabled={!Number.isFinite(n) || n < t.startOdo || saving || !online} onClick={() => startTrip(t.id, n)}>
         Start trip
       </button>
     </div>
@@ -98,23 +104,31 @@ function NextTrip({ t }: { t: Trip }) {
 
 export default function DriverPage() {
   const { activeTrip, nextTrip, trips, ready } = useStore();
-  const lastDelivered = trips.find((t) => t.driver === "T. Moyo" && t.status === "Delivered");
+  const [form, setForm] = useState<{ type: DriverForm; tripId: string }>();
+  const closeForm = () => setForm(undefined);
+  const lastDelivered = trips.find((t) => t.status === "Delivered");
+
+  if (form?.type === "delivery" && activeTrip?.id === form.tripId) return <DeliveryForm onDone={closeForm} onBack={closeForm} />;
+  if (form && form.type !== "delivery" && activeTrip?.id === form.tripId) return <div className="phone">
+    <DriverBack title="Log expense" sub="Fuel and tolls for this trip" onBack={closeForm} />
+    <ExpenseForm initialKind={form.type} onDone={closeForm} />
+  </div>;
 
   return (
     <DriverHome>
       <div className="phone-body">
         {!ready ? null : activeTrip ? (
-          <TripView t={activeTrip} />
+          <TripView t={activeTrip} open={(type) => setForm({ type, tripId: activeTrip.id })} />
         ) : (
           <>
             {lastDelivered && (
               <div className="notice notice-green">
-                <strong>Trip {lastDelivered.id} delivered.</strong> The dispatcher is checking your receipts and the client has their proof of delivery.{" "}
-                <Link href={`/track/${lastDelivered.id}`} style={{ fontWeight: 600 }}>See the client page</Link>
+                <strong>Trip {lastDelivered.id} delivered.</strong> Your receipts and signed proof are available for dispatch to review.{" "}
+                {lastDelivered.trackingExpiresAt > Date.now() && <Link href={`/track/${lastDelivered.tracking}`} style={{ fontWeight: 600 }}>See the client page</Link>}
               </div>
             )}
             {nextTrip ? (
-              <NextTrip t={nextTrip} />
+              <NextTrip key={nextTrip.id} t={nextTrip} />
             ) : (
               <div className="card" style={{ textAlign: "center", padding: "32px 20px" }}>
                 <div className="display" style={{ fontSize: 22 }}>No trip right now</div>

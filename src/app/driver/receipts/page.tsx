@@ -1,13 +1,13 @@
 "use client";
 
 import { DriverHome } from "@/components/Driver";
-import { DRIVER_NAME, kindLabel } from "@/lib/data";
+import { kindLabel } from "@/lib/data";
 import { useStore } from "@/lib/store";
 import { usd } from "@/lib/util";
 
 export default function Receipts() {
   const { trips } = useStore();
-  const mine = trips.filter((t) => t.driver === DRIVER_NAME && t.expenses.some((e) => e.kind === "FUEL" || e.kind === "TOLL"));
+  const mine = trips.filter((t) => t.expenses.some((e) => e.kind === "FUEL" || e.kind === "TOLL"));
   return (
     <DriverHome>
       <div className="phone-body">

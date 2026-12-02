@@ -1,66 +1,37 @@
-# ZimFleet demo
+# ZimFleet
 
-A clickable, installable prototype of ZimFleet for showing to a logistics company.
-It uses sample data only. Everything you do is saved in the browser you are using, not on a server.
+An installable fleet dispatch web app. Dispatchers assign trips, drivers log expenses and signed delivery, and customers follow their own shipment using a private link.
 
-## Run it on your computer
+## Local setup
 
-```bash
-npm install
-npm run dev          # http://localhost:3000
+Use Node.js 24 or later. From the project folder:
+
+```powershell
+npm.cmd ci
+node scripts/add-user.mjs dispatcher dispatch "Dispatch team"
+node scripts/add-user.mjs driver driver1 "Driver One"
+npm.cmd run dev
 ```
 
-To try the install and offline behaviour, use a production build instead (the offline service worker only runs in production):
+Each account command prints a generated password once. Open the URL shown by Next.js and choose **Log in**. Drivers can choose **Sign up** and create an account with their name, username, and password. Dispatchers can see registered drivers and disable or restore their access under **Staff**. Disabling access ends their sessions and excludes them from new assignments. Use the account command for dispatchers and run `node scripts/reset-password.mjs username` locally if an account needs a new password. Resetting a password also ends existing sessions. Use separate browser profiles when testing two accounts on one device. Driver assignments refresh every five seconds while the driver page is open.
 
-```bash
-npm run build
-npm start            # http://localhost:3000
-```
+To test on a phone on the same Wi-Fi network, start Next.js with `npm.cmd run dev -- --hostname 0.0.0.0` and open the laptop's network URL on the phone. Use test data on local HTTP. Use HTTPS for real credentials and data.
 
-## Put it online (free) so you can send one link
+## Run a pilot
 
-1. Create a GitHub repository and push this folder to it.
-2. Go to vercel.com, sign in with GitHub, choose **Add New → Project**, and pick the repository.
-3. Press **Deploy**. Vercel gives you an `https://…vercel.app` address. HTTPS is required for installing the app.
+Build with `npm.cmd run build` and start with `npm.cmd start`. Use a Node host with a persistent local disk and HTTPS. Set these environment variables before provisioning accounts or starting the app:
 
-## Install it as an app
+- `ZIMFLEET_DB` is the path to the SQLite database. It defaults to `.data/zimfleet.sqlite`. Keep it and its WAL files on the persistent disk. Run `node scripts/backup.mjs` to take and verify a live SQLite snapshot. It defaults to a timestamped file in `backups` beside the database. For a restore check, point a separate ZimFleet instance at a copy of the snapshot. Keep production backups on separately protected storage.
+- `ZIMFLEET_SECURE_COOKIE=1` requires HTTPS for the staff session cookie. Set it on a production host, including when a reverse proxy terminates TLS.
+- `ZIMFLEET_OPERATOR` is the name shown on customer tracking pages.
+- `ZIMFLEET_DRIVER_SIGNUP=closed` disables self-service sign-up for a closed pilot. Provision drivers with the account command in that mode.
 
-- **Android (Chrome):** open the link, then menu (three dots) → **Install app**, or press the **Install app** button on the home screen of the demo.
-- **iPhone (Safari):** tap Share → **Add to Home Screen**.
-- **Laptop (Chrome or Edge):** click the install icon at the right of the address bar.
+Each pilot instance serves one operator with a single persistent database. Customer links expire 30 days after creation and grant access to consignment details and signed proof. Share them only with the intended recipient. Dispatchers can revoke or replace a link from the trip detail page. ZimFleet opens a prefilled WhatsApp message. A staff member chooses the recipient and sends it.
 
-Open the app once with signal. After that it opens without signal too.
+Add vehicles and expiry dates under **Vehicles and compliance** before dispatching. Set a ZiG rate under **Settings** if you need ZiG entry. USD is available without a rate. Existing USD records keep their amounts. Browser-only demo records are not imported.
 
-## Before you show it to a company
+## Offline driver entries
 
-- Change `OPERATOR_NAME` in `src/lib/data.ts` to their company name. It appears at the top of the client page.
-- The demo exchange rate is in `src/lib/data.ts` (`DEMO_ZIG_RATE`). Set it to a realistic figure.
-- Sample trips, trucks and drivers are in `src/lib/data.ts`.
-- Press **Reset demo data** on the home screen to go back to the starting state.
+Log in and open the active trip while connected. On that open driver screen you can log receipts and signed proof without a signal. Unsynced entries are saved to IndexedDB in the current browser. They upload when the same driver is signed in and connected with the app open. If an entry is rejected, use the retry or discard controls shown in the driver workspace.
 
-## Demo script (about 3 minutes)
-
-1. **Dispatcher** (laptop): press **+ New trip**, then **Dispatch trip**. Note the ZINARA licence warning.
-2. **Driver app** (phone): log a fuel stop with a receipt photo. Turn on airplane mode and log a toll to show it still saves.
-3. Press **I've arrived**, take a photo, sign with a finger, and **Confirm delivery**. The client page opens.
-4. **Dispatcher**: open trip 0412, look at the receipts, then **Verify and close trip** to see net profit and fuel use.
-
-## What this prototype does not do yet
-
-- **No server or shared data.** The driver phone and the dispatcher laptop each keep their own copy, so a trip created on one laptop does not appear on a different phone. For a live demo, use one device for everything, or the same browser profile.
-- **Client link on another phone shows sample data.** The WhatsApp button builds a real `wa.me` message with a link, but the client's phone only knows the sample trips.
-- **No real sign-in.** Anyone with the link can open any screen.
-- **No live GPS tracking.** A web app can't track a truck reliably in the background, so the product shows checkpoints instead (departed, receipts, arrived). The phone's location is captured at delivery when the driver allows it.
-
-## Next step: the real product
-
-Replace the browser storage in `src/lib/store.tsx` with a Postgres database (Prisma), real sign-in with roles, and a sync queue that uploads what the driver saved offline. The screens stay the same.
-
-## Project layout
-
-- `src/lib/data.ts`: sample trips, trucks and settings
-- `src/lib/store.tsx`: the demo's data store (browser storage)
-- `src/app/driver/*`: driver phone screens
-- `src/app/dispatch/*`: dispatcher screens
-- `src/app/track/[id]`: client page
-- `public/sw.js`, `src/app/manifest.ts`, `public/icons/*`: install and offline support
+Starting trips, signing in, and reloading the trip list require a connection. Unsynced entries survive a reload. Reconnect and open the app again to sync them. Use a device with a screen lock and keep the browser data intact until the queue is empty. Offline entries are stored in the browser profile. Background GPS and uploads while the app is closed are outside this pilot.

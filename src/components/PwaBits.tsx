@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-/** Registers the offline service worker (production only, so `next dev` stays simple). */
+/** Registers the service worker (production only, so `next dev` stays simple). */
 export function SwRegister() {
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
@@ -42,7 +42,7 @@ export function InstallCard() {
   if (installed) {
     return (
       <div className="card install">
-        <strong>Installed.</strong> You are running ZimFleet as an app. It also opens with no signal once you have used it online.
+        <strong>Installed.</strong> You are running ZimFleet as an app.
       </div>
     );
   }
@@ -53,7 +53,7 @@ export function InstallCard() {
         <strong>Put ZimFleet on this device</strong>
         <p className="muted" style={{ margin: "4px 0 0" }}>
           {evt
-            ? "Gets its own icon and opens full screen, even with no signal."
+            ? "Gets its own icon and opens full screen."
             : ios
               ? "On iPhone: tap the Share button in Safari, then Add to Home Screen."
               : "In Chrome, open the menu (three dots) and choose Install app or Add to Home screen."}

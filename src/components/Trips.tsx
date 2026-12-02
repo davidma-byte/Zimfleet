@@ -13,5 +13,5 @@ export function StatusChip({ status }: { status: Trip["status"] }) {
 
 export function daysChip(days: number) {
   const cls = days <= 7 ? "chip-red" : days <= 30 ? "chip-amber" : "chip-gray";
-  return <span className={"chip " + cls}>{days} {days === 1 ? "day" : "days"}</span>;
+  return <span className={"chip " + cls}>{days < 0 ? "Expired" : days === 0 ? "Due today" : days + (days === 1 ? " day" : " days")}</span>;
 }

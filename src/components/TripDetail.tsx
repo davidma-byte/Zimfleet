@@ -5,6 +5,7 @@ import { useState } from "react";
 import { DispatchShell } from "@/components/Dispatch";
 import { StatusChip } from "@/components/Trips";
 import { kindLabel, type Expense } from "@/lib/data";
+import { TrackingControls } from "@/components/TrackingControls";
 import { useStore } from "@/lib/store";
 import { profit, spent, usd, usd2 } from "@/lib/util";
 
@@ -16,9 +17,10 @@ function CheckChip({ e }: { e: Expense }) {
 }
 
 export function TripDetail({ id }: { id: string }) {
-  const { getTrip, closeTrip } = useStore();
+  const { getTrip, closeTrip, reassignTrip, drivers, saving, online } = useStore();
   const t = getTrip(id);
   const [odo, setOdo] = useState("");
+  const [assignmentStatus, setAssignmentStatus] = useState("");
 
   if (!t) {
     return (
@@ -28,14 +30,7 @@ export function TripDetail({ id }: { id: string }) {
     );
   }
 
-  const share = () => {
-    const link = `${window.location.origin}/track/${t.id}`;
-    const text =
-      t.status === "Delivered" || t.status === "Closed"
-        ? `Hello, your delivery (${t.cargo}, trip ${t.id}) has arrived. See the signed proof of delivery here: ${link}`
-        : `Hello, your delivery (${t.cargo}, trip ${t.id}) is on its way to ${t.to}. Follow it here: ${link}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
-  };
+  const availableDrivers = drivers.filter((driver) => driver.enabled && driver.username !== t.driverUsername);
 
   const fuel = t.expenses.filter((e) => e.kind === "FUEL");
   const litres = fuel.reduce((s, e) => s + (e.litres ?? 0), 0);
@@ -62,20 +57,37 @@ export function TripDetail({ id }: { id: string }) {
           </div>
         </div>
         <div className="row wrap gap8">
-          <button className="btn" onClick={share}>Send WhatsApp to client</button>
           {t.status === "Delivered" && (
-            <button className="btn btn-primary" disabled={odoBad} onClick={() => closeTrip(t.id, odoN || undefined)}>
+            <button className="btn btn-primary" disabled={odoBad || saving || !online} onClick={() => closeTrip(t.id, odoN || undefined)}>
               Verify and close trip
             </button>
           )}
         </div>
       </div>
 
-      {t.status === "Scheduled" && (
-        <div className="notice notice-green">
-          <strong>Dispatched.</strong> This trip is on {t.driver}&apos;s phone. They press Start trip when they leave.
-        </div>
-      )}
+      {t.status === "Scheduled" && <section className="card">
+        <h2>Driver assignment</h2>
+        <p className="muted" style={{ margin: "0 0 12px" }}>Assigned to <strong>{t.driver}</strong>. You can change the driver before the trip starts.</p>
+        {availableDrivers.length === 0 ? <p className="muted">Add another driver account to reassign this trip.</p> : (
+          <form key={t.driverUsername} onSubmit={async (event) => {
+            event.preventDefault();
+            const driver = String(new FormData(event.currentTarget).get("driver") ?? "");
+            if (!driver || !t.driverUsername || saving) return;
+            setAssignmentStatus("");
+            if (await reassignTrip(t.id, driver, t.driverUsername)) setAssignmentStatus("Driver assignment updated.");
+          }}>
+            <label className="label" htmlFor="new-driver">New driver</label>
+            <div className="row wrap gap8">
+              <select className="input" style={{ width: "min(100%, 320px)" }} id="new-driver" name="driver" defaultValue="" required>
+                <option value="" disabled>Select a driver</option>
+                {availableDrivers.map((driver) => <option key={driver.username} value={driver.username}>{driver.name} ({driver.username})</option>)}
+              </select>
+              <button className="btn" disabled={saving || !online}>Reassign trip</button>
+            </div>
+          </form>
+        )}
+        {assignmentStatus && <p role="status" className="notice notice-green">{assignmentStatus}</p>}
+      </section>}
       {t.status === "In transit" && (
         <div className="notice notice-amber">
           On the road. Receipts show here as the driver saves them, even if they reach you later.
@@ -127,7 +139,7 @@ export function TripDetail({ id }: { id: string }) {
             <h2>Proof of delivery</h2>
             {t.pod ? (
               <div className="row wrap gap16" style={{ alignItems: "flex-start" }}>
-                <div style={{ flex: "1 1 200px", height: 110, borderRadius: 12, border: "1px solid var(--field)", background: "#faf9f5", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <div style={{ flex: "1 1 200px", height: 110, borderRadius: 12, border: "1px solid var(--field)", background: "var(--silver-light)", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {t.pod.signature ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={t.pod.signature} alt="Receiver's signature" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
@@ -152,8 +164,9 @@ export function TripDetail({ id }: { id: string }) {
         </div>
 
         <aside className="b">
+          <TrackingControls key={t.tracking + ":" + t.trackingExpiresAt} trip={t} />
           <section className="profit">
-            <div className="small" style={{ color: "#c9ced8", fontWeight: 500 }}>
+            <div className="small" style={{ color: "var(--on-charcoal)", fontWeight: 500 }}>
               {t.status === "Closed" ? "Net profit on this trip" : "Profit so far"}
             </div>
             <div className="big">{usd(profit(t))}</div>

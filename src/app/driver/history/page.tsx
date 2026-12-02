@@ -1,12 +1,11 @@
 "use client";
 
 import { DriverHome } from "@/components/Driver";
-import { DRIVER_NAME } from "@/lib/data";
 import { useStore } from "@/lib/store";
 
 export default function History() {
   const { trips } = useStore();
-  const done = trips.filter((t) => t.driver === DRIVER_NAME && (t.status === "Delivered" || t.status === "Closed"));
+  const done = trips.filter((t) => t.status === "Delivered" || t.status === "Closed");
   return (
     <DriverHome>
       <div className="phone-body">

@@ -1,20 +1,17 @@
 "use client";
 
 import { CheckIcon, DownloadIcon } from "@/components/Icons";
-import { OPERATOR_NAME } from "@/lib/data";
-import { useStore } from "@/lib/store";
+import type { trackingTrip } from "@/lib/database";
 
 const STEPS = ["Scheduled", "Dispatched", "In transit", "Delivered"];
 
-export function ClientTrack({ id }: { id: string }) {
-  const { getTrip } = useStore();
-  const t = getTrip(id);
+export function ClientTrack({ trip: t, operator }: { trip: ReturnType<typeof trackingTrip>; operator: string }) {
 
   if (!t) {
     return (
       <div className="phone">
         <div className="phone-body" style={{ paddingTop: 32 }}>
-          <div className="card"><h2>We could not find that consignment</h2><p className="muted" style={{ margin: 0 }}>Check the link you were sent, or ask your haulier to send it again.</p></div>
+          <div className="card"><h2>We could not find that consignment</h2><p className="muted" style={{ margin: 0 }}>This link may have expired or been replaced. Ask your haulier for a current tracking link.</p></div>
         </div>
       </div>
     );
@@ -31,7 +28,7 @@ export function ClientTrack({ id }: { id: string }) {
   return (
     <div className="phone">
       <div className="phone-head">
-        <span className="display" style={{ fontSize: 18 }}>{OPERATOR_NAME}</span>
+        <span className="display" style={{ fontSize: 18 }}>{operator}</span>
         <span className="xs muted">Consignment {t.id}</span>
       </div>
       <div className="phone-body" style={{ paddingTop: 0 }}>
@@ -39,7 +36,7 @@ export function ClientTrack({ id }: { id: string }) {
           <div className="row">
             {delivered && (
               <span style={{ width: 36, height: 36, borderRadius: "50%", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <CheckIcon size={20} color="#0E7A5A" strokeWidth={3} />
+                <CheckIcon size={20} color="var(--green)" strokeWidth={3} />
               </span>
             )}
             <span className="overline" style={{ color: "#fff" }}>{hero.tag}</span>
@@ -66,7 +63,7 @@ export function ClientTrack({ id }: { id: string }) {
             <div className="row between small" style={{ marginTop: 8 }}><span className="muted">Condition</span><span className="bold">{t.pod.condition}</span></div>
             <div className="row between small" style={{ marginTop: 8 }}><span className="muted">Driver</span><span className="bold">{t.driver} · {t.truck}</span></div>
             <div className="row gap8" style={{ marginTop: 14 }}>
-              <div className="grow" style={{ height: 84, borderRadius: 12, border: "1px solid var(--field)", background: "#faf9f5", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div className="grow" style={{ height: 84, borderRadius: 12, border: "1px solid var(--field)", background: "var(--silver-light)", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 {t.pod.signature ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={t.pod.signature} alt="Receiver's signature" style={{ width: "100%", height: "100%", objectFit: "contain" }} />

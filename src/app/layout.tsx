@@ -3,7 +3,6 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
 import { SwRegister } from "@/components/PwaBits";
-import { DemoStrip } from "@/components/DemoStrip";
 
 // Fonts live in src/fonts so the app never needs the internet to draw its text.
 const inter = localFont({
@@ -30,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#15181E",
+  themeColor: "#C9E7FA",
   width: "device-width",
   initialScale: 1,
 };
@@ -40,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${inter.variable} ${grotesk.variable}`}>
       <body>
         <StoreProvider>
-          <DemoStrip />
+
           {children}
         </StoreProvider>
         <SwRegister />
