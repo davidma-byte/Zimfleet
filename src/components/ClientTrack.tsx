@@ -5,7 +5,7 @@ import type { trackingTrip } from "@/lib/database";
 
 const STEPS = ["Scheduled", "Dispatched", "In transit", "Delivered"];
 
-export function ClientTrack({ trip: t, operator }: { trip: ReturnType<typeof trackingTrip>; operator: string }) {
+export function ClientTrack({ trip: t, operator }: { trip: Awaited<ReturnType<typeof trackingTrip>>; operator: string }) {
 
   if (!t) {
     return (

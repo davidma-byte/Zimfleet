@@ -96,7 +96,7 @@ export function TripDetail({ id }: { id: string }) {
 
       <div className="two">
         <div className="a">
-          <section className="card">
+          <section className="card" id="trip-expenses">
             <div className="row between" style={{ marginBottom: 8 }}>
               <h2 style={{ margin: 0 }}>Expenses and receipts</h2>
               <span className="small muted">Float issued: {usd(t.floatUsd)} cash</span>

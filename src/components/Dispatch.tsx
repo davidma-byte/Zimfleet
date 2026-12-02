@@ -22,9 +22,11 @@ export function DispatchShell({ children }: { children: ReactNode }) {
           <span className="logo-text">ZimFleet</span>
         </Link>
         <nav className="side-nav" aria-label="Dispatcher navigation">
-        {nav("/dispatch", "Dispatch board", (p) => p === "/dispatch")}
-        {nav("/dispatch/trips", "Trips", (p) => p.startsWith("/dispatch/trips") || p === "/dispatch/new")}
-        {nav("/dispatch/fleet", "Vehicles and compliance", (p) => p === "/dispatch/fleet")}
+          {nav("/dispatch", "Dispatch board", (p) => p === "/dispatch")}
+          {nav("/dispatch/trips", "Trips", (p) => p.startsWith("/dispatch/trips") || p === "/dispatch/new")}
+          {nav("/dispatch/expenses", "Expenses", (p) => p === "/dispatch/expenses")}
+          {nav("/dispatch/customers", "Customers", (p) => p === "/dispatch/customers")}
+          {nav("/dispatch/fleet", "Vehicles and compliance", (p) => p === "/dispatch/fleet")}
           {nav("/dispatch/staff", "Staff", (p) => p === "/dispatch/staff")}
           {nav("/dispatch/settings", "Settings", (p) => p === "/dispatch/settings")}
         </nav>

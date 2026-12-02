@@ -30,6 +30,21 @@ Each pilot instance serves one operator with a single persistent database. Custo
 
 Add vehicles and expiry dates under **Vehicles and compliance** before dispatching. Set a ZiG rate under **Settings** if you need ZiG entry. USD is available without a rate. Existing USD records keep their amounts. Browser-only demo records are not imported.
 
+## Vercel deployment
+
+Import the private `davidma-byte/Zimfleet` repository into a Vercel project and use Node.js 24. Add the [Turso Marketplace integration](https://vercel.com/marketplace/tursocloud/database) to the project. It provides `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Scope the Production database credentials to Production and give Preview a separate database if you need preview deployments. Deploy once the database variables are in place.
+
+Vercel deployments use secure session cookies and close driver sign-up by default. Set `ZIMFLEET_OPERATOR` to the company name. Visit `/api/health` on the deployment to initialize storage and check readiness. A healthy response is `{"ok":true}`.
+
+To provision accounts, load the Production Turso URL and auth token into an ignored local file such as `.env.vercel.local`, then use a private terminal:
+
+```powershell
+node --env-file=.env.vercel.local scripts/cloud-staff.mjs add dispatch dispatcher "Dispatch Team"
+node --env-file=.env.vercel.local scripts/cloud-staff.mjs add driver1 driver "Driver One"
+```
+
+Use `node --env-file=.env.vercel.local scripts/cloud-staff.mjs reset username` to reset a hosted account password and end its sessions. Keep generated passwords and the database token private. A new Turso database starts empty. Your local SQLite records and test accounts stay on your computer. Use the database provider’s backups for Turso.
+
 ## Container deployment
 
 Build the image with `docker build -t zimfleet:pilot .`. It runs as an unprivileged user, uses `/data/zimfleet.sqlite`, requires secure session cookies, and starts with public driver sign-up closed.

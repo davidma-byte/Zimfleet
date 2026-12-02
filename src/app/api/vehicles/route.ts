@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sessionCookie, staffFor } from "@/lib/database";
+import { database } from "@/lib/sqlite";
 import { isSameOrigin } from "@/lib/origin";
 import { createVehicle, findVehicle, updateVehicle } from "@/lib/vehicle-database";
 
@@ -15,7 +16,7 @@ const validDate = (value: unknown): value is string | null => {
 
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return error("Request origin rejected.", 403);
-  const staff = staffFor(request.cookies.get(sessionCookie)?.value);
+  const staff = await staffFor(request.cookies.get(sessionCookie)?.value);
   if (!staff) return error("Log in to manage vehicles.", 401);
   if (staff.role !== "dispatcher") return error("Only dispatchers can manage vehicles.", 403);
   const body = await request.json().catch(() => null);
@@ -32,11 +33,11 @@ export async function POST(request: NextRequest) {
   if (!validDate(licence) || !validDate(fitness) || !validDate(insurance)) return error("Enter valid expiry dates.");
   const vehicle = { plate, model, tankLitres, odometer, serviceOdometer, licence, fitness, insurance };
   if (body.action === "add") {
-    if (!createVehicle(vehicle)) return error("A vehicle with this registration plate already exists.", 409);
+    if (!await createVehicle(vehicle)) return error("A vehicle with this registration plate already exists.", 409);
     return NextResponse.json(vehicle, { status: 201 });
   }
-  if (!updateVehicle(vehicle)) {
-    if (!findVehicle(plate)) return error("Vehicle not found.", 404);
+  if (!await updateVehicle(vehicle)) {
+    if (!await findVehicle(await database(), plate)) return error("Vehicle not found.", 404);
     return error("Enter an odometer reading at or above the vehicle’s latest reading.", 409);
   }
   return NextResponse.json(vehicle);

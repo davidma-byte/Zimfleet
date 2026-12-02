@@ -1,33 +1,34 @@
-import { database } from "./database";
+import { row, write, type Sql } from "./sqlite";
 import type { Vehicle } from "./data";
 
 const columns = "plate, model, tank_litres AS tankLitres, odometer, service_odometer AS serviceOdometer, licence, fitness, insurance";
 
-export function listVehicles() {
-  return database().prepare(`SELECT ${columns} FROM vehicles ORDER BY plate`).all() as unknown as Vehicle[];
+export async function listVehicles(db: Sql) {
+  return (await db.execute(`SELECT ${columns} FROM vehicles ORDER BY plate`)).rows as unknown as Vehicle[];
 }
 
-export function findVehicle(plate: string) {
-  return database().prepare(`SELECT ${columns} FROM vehicles WHERE plate = ?`).get(plate) as Vehicle | undefined;
+export async function findVehicle(db: Sql, plate: string) {
+  return await row(db, `SELECT ${columns} FROM vehicles WHERE plate = ?`, plate) as unknown as Vehicle | undefined;
 }
 
 export function createVehicle(vehicle: Vehicle) {
   const { plate, model, tankLitres, odometer, serviceOdometer, licence, fitness, insurance } = vehicle;
-  return database().prepare(`
-    INSERT INTO vehicles (plate, model, tank_litres, odometer, service_odometer, licence, fitness, insurance)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(plate) DO NOTHING
-  `).run(plate, model, tankLitres, odometer, serviceOdometer, licence, fitness, insurance).changes > 0;
+  return write(async (db) => (await db.execute({
+    sql: `INSERT INTO vehicles (plate, model, tank_litres, odometer, service_odometer, licence, fitness, insurance)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(plate) DO NOTHING`,
+    args: [plate, model, tankLitres, odometer, serviceOdometer, licence, fitness, insurance],
+  })).rowsAffected > 0);
 }
 
 export function updateVehicle(vehicle: Vehicle) {
   const { plate, model, tankLitres, odometer, serviceOdometer, licence, fitness, insurance } = vehicle;
-  return database().prepare(`
-    UPDATE vehicles SET model = ?, tank_litres = ?, odometer = ?, service_odometer = ?,
-      licence = ?, fitness = ?, insurance = ?
-    WHERE plate = ? AND odometer <= ?
-  `).run(model, tankLitres, odometer, serviceOdometer, licence, fitness, insurance, plate, odometer).changes > 0;
+  return write(async (db) => (await db.execute({
+    sql: `UPDATE vehicles SET model = ?, tank_litres = ?, odometer = ?, service_odometer = ?,
+      licence = ?, fitness = ?, insurance = ? WHERE plate = ? AND odometer <= ?`,
+    args: [model, tankLitres, odometer, serviceOdometer, licence, fitness, insurance, plate, odometer],
+  })).rowsAffected > 0);
 }
 
-export function recordOdometer(plate: string, odometer: number) {
-  database().prepare("UPDATE vehicles SET odometer = MAX(odometer, ?) WHERE plate = ?").run(odometer, plate);
+export function recordOdometer(db: Sql, plate: string, odometer: number) {
+  return db.execute({ sql: "UPDATE vehicles SET odometer = MAX(odometer, ?) WHERE plate = ?", args: [odometer, plate] });
 }
